@@ -27,6 +27,7 @@ func join_game():
 func spawn_player(id):
 	var player = player_scene.instantiate()
 	player.name = str(id)
+	player.player_id = id
 	get_node("Players").add_child(player)
 	player_joined.emit(player)
 	

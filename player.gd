@@ -9,6 +9,16 @@ var tags = []
 signal died(player)
 var moves = []
 
+@export var input: PlayerInput
+@export var movement: PlayerMovement
+@onready var rollback_synchronizer = $RollbackSynchronizer
+
+@export var player_id := 1:
+	set(id):
+		player_id = id
+		input.set_multiplayer_authority(id)
+		movement.set_multiplayer_authority(id)
+
 func _ready() -> void:
 	# Set starting weapon to hand
 	current_weapon = $WeaponPoint/Hand
@@ -18,69 +28,21 @@ func _ready() -> void:
 		$Camera2D.make_current() 
 	else:
 		$Camera2D.enabled = false
-	set_multiplayer_authority(int(name))
 
-func _physics_process(_delta):
-	var input_direction = %InputSynchronizer.input_direction
-	var mouse_position = %InputSynchronizer.mouse_position
-	%MovementSynchronizer.process_client_movement(self, input_direction)
-	%MovementSynchronizer.process_client_rotation(self, mouse_position)
-# Check if this client actually owns this player node
-	#if multiplayer.get_unique_id() == str(name).to_int():
-	#if is_multiplayer_authority():
-	#	client_process()
-		
+	rollback_synchronizer.process_settings()
 
-		
-		# Send input directly to the server (peer id 1)
-	#	send_input_to_server.rpc_id(1, input_dir)
-	#	send_attack_input_to_server.rpc_id(1, attack_input)
-	#	send_rotation_input_to_server.rpc_id(1, mouse_position)
+func _rollback_tick(delta, tick, is_fresh):
+	movement.apply_movement_from_input(input.movement)
+	movement.apply_rotation_from_input(input.rotation)
+	_get_attack_from_input()
 
-func client_process(delta):
-	var input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	var attack_input = Input.get_action_strength("ui_attack")
-	if(input_dir != Vector2(0, 0)):
-		pass
-	if(attack_input != 1):
-		pass
-		
-#func client_input(){
-#	var input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-#	var attack_input = Input.get_action_strength("ui_attack")
-#}
-
-@rpc("any_peer", "call_local", "unreliable_ordered")
-func send_input_to_server(input_dir: Vector2):
-# Ensure only the server executes movement logic
-	if not multiplayer.is_server(): 
-		return
-		
-	var direction = (Vector2(input_dir.x, input_dir.y)).normalized()
 	
-	if direction:
-		velocity.x = direction.x * speed
-		velocity.y = direction.y * speed
-	else:
-		velocity.x = move_toward(velocity.x, 0, speed)
-		velocity.y = move_toward(velocity.y, 0, speed)
-
-	# Server moves the body; Synchronizer replicates the new position
-	move_and_slide()
-
-@rpc("any_peer", "call_local", "reliable")
-func send_attack_input_to_server(attack_input: float):
-	if not multiplayer.is_server():
+func _get_attack_from_input():
+	if not current_weapon.has_method("use"):
 		return
-	if attack_input > 0:
+	if input.is_attacking:
 		current_weapon.use()
-	
-@rpc("any_peer", "call_local", "unreliable")
-func send_rotation_input_to_server(mouse_position: Vector2):
-	if not multiplayer.is_server():
-		return
-	look_at(mouse_position)
-	
+
 ## Picks up item and equips it
 func pickup(item: PackedScene):
 	if multiplayer.is_server():

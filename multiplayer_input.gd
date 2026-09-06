@@ -1,7 +1,13 @@
 extends MultiplayerSynchronizer
  
-@export var input_direction = Vector2.ZERO
-@export var mouse_position = Vector2.ZERO
+var input_direction = Vector2.ZERO
+var mouse_position = Vector2.ZERO
+
+@export var input = [
+	input_direction,
+	mouse_position
+]
+
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
 	pass # Replace with function body.
