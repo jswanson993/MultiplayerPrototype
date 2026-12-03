@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://benn6vwl80qtc"]
+
+[ext_resource type="Script" uid="uid://bxordinmpn5cd" path="res://knockback.gd" id="1_d1pjf"]
+
+[node name="Knockback" type="Node" unique_id=848543748]
+script = ExtResource("1_d1pjf")
